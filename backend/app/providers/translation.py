@@ -355,8 +355,18 @@ class NLLB200TranslationProvider(TranslationProvider):
         os.environ.setdefault("DISABLE_SAFETENSORS_CONVERSION", "1")
         with _NLLB_LOCK:
             if "model" not in _NLLB_STATE:
-                tokenizer = AutoTokenizer.from_pretrained(self.model_id, local_files_only=not allow_download)
-                model = AutoModelForSeq2SeqLM.from_pretrained(self.model_id, local_files_only=not allow_download)
+                try:
+                    tokenizer = AutoTokenizer.from_pretrained(self.model_id, local_files_only=True)
+                    model = AutoModelForSeq2SeqLM.from_pretrained(self.model_id, local_files_only=True)
+                except Exception as cache_exc:
+                    if not allow_download:
+                        raise RuntimeError(
+                            f"NLLB-200 weights for '{self.model_id}' are not in the local cache and "
+                            "MEDLINGO_ALLOW_MODEL_DOWNLOAD is disabled. Run `python scripts/install_models.py --nllb-only` "
+                            "or set MEDLINGO_ALLOW_MODEL_DOWNLOAD=true."
+                        ) from cache_exc
+                    tokenizer = AutoTokenizer.from_pretrained(self.model_id, local_files_only=False)
+                    model = AutoModelForSeq2SeqLM.from_pretrained(self.model_id, local_files_only=False)
                 device = "mps" if torch.backends.mps.is_available() else "cpu"
                 model = model.to(device)
                 model.eval()
