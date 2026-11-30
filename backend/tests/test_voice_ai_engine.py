@@ -241,7 +241,7 @@ def test_wispr_flow_hinglish_dictation_extraction_translation_and_after_visit():
     assert data["asr_confidence"] is None
     assert "Wispr Flow" in data["honest_status_notice"]
     assert "fever" in data["structured_summary"]["symptoms"]["value"].lower()
-    assert "three days" in data["structured_summary"]["duration"]["value"].lower()
+    assert data["structured_summary"]["duration"]["value"] == "3 days"
     assert "paracetamol" in data["structured_summary"]["previous_medication"]["value"].lower()
     assert data["structured_summary"]["allergies"]["source"] == "unknown"
     assert "Not Documented" in data["structured_summary"]["allergies"]["value"]

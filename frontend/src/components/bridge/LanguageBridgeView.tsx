@@ -142,7 +142,7 @@ export const LanguageBridgeView: React.FC = () => {
     { key: 'onset', label: 'Onset' },
     { key: 'duration', label: 'Duration' },
     { key: 'severity', label: 'Severity' },
-    { key: 'previous_medication', label: 'Previous medication' },
+    { key: 'previous_medication', label: 'Reported medication' },
     { key: 'allergies', label: 'Allergies' },
     { key: 'relevant_history', label: 'Relevant history' },
   ];

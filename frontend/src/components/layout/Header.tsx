@@ -1,6 +1,6 @@
 import React from 'react';
 import { useMedLingo } from '../../context/MedLingoContext';
-import { Menu, Plus, Wifi, WifiOff, RefreshCw } from 'lucide-react';
+import { Menu, Plus, Cpu, Wifi, WifiOff, RefreshCw } from 'lucide-react';
 import { Button } from '../ui/Button';
 
 interface HeaderProps {
@@ -12,12 +12,24 @@ export const Header: React.FC<HeaderProps> = ({ onMenuToggle }) => {
     activeTab,
     setActiveTab,
     settings,
+    runtimeStatus,
     lowBandwidthMode,
     setLowBandwidthMode,
     backendError,
     refreshAll,
     addToast,
   } = useMedLingo();
+
+  const isNeuralMlActive = Boolean(
+    !backendError &&
+      ((runtimeStatus?.nllb_200_available && runtimeStatus?.nllb_model_cached) ||
+        runtimeStatus?.indic_trans2_available)
+  );
+  const modeLabel = lowBandwidthMode
+    ? 'Low bandwidth'
+    : isNeuralMlActive
+    ? 'Neural ML mode'
+    : 'Standard mode';
 
   const titles = {
     overview: 'Consultation Queue & Overview',
@@ -58,26 +70,40 @@ export const Header: React.FC<HeaderProps> = ({ onMenuToggle }) => {
             const next = !lowBandwidthMode;
             setLowBandwidthMode(next);
             addToast(
-              next ? 'Low-bandwidth mode enabled' : 'Standard mode enabled',
+              next
+                ? 'Low-bandwidth mode enabled'
+                : isNeuralMlActive
+                ? 'Neural ML mode active'
+                : 'Standard mode enabled',
               next
                 ? 'Reduced visual density and offline draft priority active.'
-                : 'Standard clinical display active.',
+                : isNeuralMlActive
+                ? 'Local NLLB-200 neural translation pipeline active.'
+                : 'Standard fallback clinical display active.',
               'info'
             );
           }}
           className={`hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-colors ${
             lowBandwidthMode
               ? 'bg-[#FFFBEB] border-[#FDE68A] text-[#B45309]'
+              : isNeuralMlActive
+              ? 'bg-[#EFF4FF] border-[#BFDBFE] text-[#1D4ED8]'
               : 'bg-white border-[#DCE3ED] text-[#64748B] hover:text-[#172B4D]'
           }`}
-          title="Toggle low-bandwidth interface mode"
+          title={
+            isNeuralMlActive
+              ? 'Local NLLB-200 neural translation active (click to toggle low-bandwidth mode)'
+              : 'Fallback / demo translation mode active (click to toggle low-bandwidth mode)'
+          }
         >
           {lowBandwidthMode ? (
             <WifiOff className="w-3.5 h-3.5" />
+          ) : isNeuralMlActive ? (
+            <Cpu className="w-3.5 h-3.5 text-[#2563EB]" />
           ) : (
             <Wifi className="w-3.5 h-3.5 text-[#15803D]" />
           )}
-          <span className="hidden md:inline">{lowBandwidthMode ? 'Low bandwidth' : 'Standard mode'}</span>
+          <span className="hidden md:inline">{modeLabel}</span>
         </button>
 
         {backendError && (

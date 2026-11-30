@@ -132,18 +132,11 @@ def _normalize_hinglish_to_hindi(text: str) -> str:
     """Delegates to contextual Hinglish-to-Hindi normalizer preserving entities verbatim."""
     return normalize_hinglish_to_hindi(text)
 
+# Only genuinely imprecise or clinically ambiguous colloquial Indic expressions belong here;
+# standard medical terms (e.g. बुखार, सिरदर्द, खांसी, জ্বৰ) must NEVER trigger false ambiguity alerts.
 INDIC_TOKEN_GLOSSARY = {
-    "জ্বৰ": ("fever", "Assamese: জ্বৰ (jwar) — verify temperature if measured"),
-    "গা বিষ": ("body ache", "Colloquial Assamese term 'গা বিষ' (ga bikh); clarify exact location with patient"),
-    "কাহ": ("cough", "Assamese: কাহ (kah)"),
-    "উশাহ": ("breathing", "Assamese: উশাহ (ukhah)"),
-    "এলাৰ্জী": ("allergy", "Loanword; verify specific drug/food trigger"),
-    "পেটের": ("stomach/abdomen", "Bengali: পেটের (peter)"),
-    "মাথা ঘোরছে": ("dizziness", "Bengali: মাথা ঘোরছে — clarify spinning vs lightheadedness"),
-    "सिरदर्द": ("headache", "Hindi: सिरदर्द"),
-    "कमजोरी": ("weakness", "Hindi: कमजोरी"),
-    "बुखार": ("fever", "Hindi: बुखार"),
-    "खांसी": ("cough", "Hindi: खांसी"),
+    "গা বিষ": ("body ache", "Colloquial Assamese term 'গা বিষ' (ga bikh); clarify exact body pain location and severity"),
+    "মাথা ঘোরছে": ("dizziness", "Bengali 'মাথা ঘোরছে' — clarify spinning vertigo vs lightheadedness"),
 }
 
 
@@ -175,9 +168,16 @@ def detect_translation_runtime() -> dict:
 
 
 def _extract_unclear_spans(text: str) -> List[UnclearSpan]:
+    """
+    Flags ONLY genuinely ambiguous, colloquial, or uncertain clinical expressions.
+    Does not flag standard medical terms (e.g. बुखार, सिरदर्द, खांसी, कमजोरी).
+    """
     spans: List[UnclearSpan] = []
+    seen: set[str] = set()
+
     for token, (gloss, reason) in INDIC_TOKEN_GLOSSARY.items():
-        if token in text:
+        if token in text and token not in seen:
+            seen.add(token)
             spans.append(
                 UnclearSpan(
                     phrase=token,
@@ -185,6 +185,33 @@ def _extract_unclear_spans(text: str) -> List[UnclearSpan]:
                     suggestion=f"Clarify '{gloss}' details directly with patient.",
                 )
             )
+
+    # Flag genuine Hindi uncertainty markers (e.g. शायद, पक्का याद नहीं, पक्का नहीं पता)
+    for m in re.finditer(r"(?:शायद|पक्का\s+(?:याद\s+नहीं|नहीं\s+पता)|याद\s+नहीं\s+है)", text):
+        phrase = m.group(0).strip()
+        if phrase not in seen:
+            seen.add(phrase)
+            spans.append(
+                UnclearSpan(
+                    phrase=phrase,
+                    reason="Patient expressed uncertainty in Hindi statement",
+                    suggestion="Confirm exact symptom, medication, or allergy detail directly with patient.",
+                )
+            )
+
+    # Flag standalone ambiguous Hindi 'सिर' only when NOT qualified by दर्द/भारी/चक्कर/घूम
+    if re.search(r"सिर", text) and not re.search(r"सिरदर्द|सिर\s*(?:में\s*)?दर्द|सिर\s*भारी|सिर\s*दुख|चक्कर|घूम", text):
+        phrase = "सिर"
+        if phrase not in seen:
+            seen.add(phrase)
+            spans.append(
+                UnclearSpan(
+                    phrase=phrase,
+                    reason="Ambiguous reference to 'सिर' (head) without clear pain, heaviness, or dizziness qualifier",
+                    suggestion="Clarify whether patient means headache, head heaviness, dizziness, or cold.",
+                )
+            )
+
     return spans
 
 

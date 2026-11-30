@@ -277,8 +277,9 @@ def test_ambiguous_sar_never_invents_headache_and_marks_confirmation():
     assert "fever" in ext.symptoms.value.lower()
     assert "headache" not in ext.symptoms.value.lower()
     assert "cold" not in ext.symptoms.value.lower()
-    assert "do dino" in ext.duration.value.lower()
-    assert "thoda sa" in ext.severity.value.lower()
+    assert ext.duration.value == "2 days"
+    assert ext.onset.value == "Started 2 days ago (per patient)"
+    assert ext.severity.value == "Mild"
     assert any("sar" in m.lower() and "confirmation" in m.lower() for m in ext.missing_or_unclear)
     assert any("sar" in q.lower() for q in followups)
 
@@ -488,3 +489,76 @@ def test_asr_error_correction_audit_and_uncertainty_scoping():
         assert "cold" in ext_fixed.symptoms.value.lower()
         assert "fever" in ext_fixed.symptoms.value.lower()
         assert "cold" in tr_fixed.translated_text.lower()
+
+
+def test_hindi_duration_normalization_false_ambiguity_and_clinical_fields():
+    import re
+    from app.providers.extractor import normalize_duration_phrase
+    from app.providers.translation import _extract_unclear_spans
+
+    # 1. Language-aware duration normalization (never one-off hardcoded)
+    expected_durations = [
+        ("मुझे एक दिन से बुखार है।", "1 day"),
+        ("दो दिन से खांसी है।", "2 days"),
+        ("दो दिनों से दर्द है।", "2 days"),
+        ("तीन दिन से सिरदर्द है।", "3 days"),
+        ("मुझे पिछले तीन दिनों से बुखार और सिरदर्द है।", "3 days"),
+        ("चार दिन से बुखार है।", "4 days"),
+        ("चार दिनों से कमजोरी है।", "4 days"),
+        ("पाँच दिन से पेट दर्द है।", "5 days"),
+        ("पांच दिन से खांसी है।", "5 days"),
+        ("एक सप्ताह से बुखार है।", "1 week"),
+        ("दो सप्ताह से खांसी है।", "2 weeks"),
+        ("एक महीना से दर्द है।", "1 month"),
+    ]
+    for phrase, expected_en in expected_durations:
+        assert normalize_duration_phrase(phrase) == expected_en, phrase
+
+    # 2. Standard Hindi medical terms must NOT produce false ambiguity warnings
+    stmt = "मुझे पिछले तीन दिनों से बुखार और सिरदर्द है। मैंने Crocin 500 mg ली है। मुझे किसी दवा से एलर्जी नहीं है।"
+    assert _extract_unclear_spans(stmt) == []
+
+    # Genuinely ambiguous or uncertain Hindi expressions MUST still be flagged
+    assert any(u.phrase == "सिर" for u in _extract_unclear_spans("मुझे बुखार है, सिर भी लग रही है।"))
+    assert any(u.phrase == "शायद" for u in _extract_unclear_spans("शायद मैंने Crocin ली थी।"))
+
+    # 3. Full clinical extraction check (clean English clinical workspace, no Hindi leak, no invented fields)
+    rt = detect_translation_runtime()
+    if rt["nllb_model_cached"]:
+        tr = translate_clinical_text(stmt, "hi", "en", "live")
+        assert tr.translation_failed is False
+        assert tr.unclear_spans == []
+        low_tr = tr.translated_text.lower()
+        assert "fever" in low_tr
+        assert "headache" in low_tr
+        assert "three days" in low_tr or "3 days" in low_tr
+        assert "crocin" in low_tr and "500 mg" in low_tr
+        assert "not allergic" in low_tr or "no allerg" in low_tr
+        translated_for_ext = tr.translated_text
+    else:
+        translated_for_ext = ""
+
+    ext, _ = extract_explicit_intake_info(stmt, translated_for_ext)
+    assert ext.main_concern.value == "Fever and headache"
+    assert ext.symptoms.value == "Fever, headache"
+    assert ext.duration.value == "3 days"
+    assert ext.onset.value == "Started 3 days ago (per patient)"
+    assert ext.severity.value == "Unknown / Not Documented"
+    assert ext.severity.source == "unknown"
+    assert ext.previous_medication.value == "Crocin 500 mg (patient-reported; exact name and dose should be verified by clinician)"
+    assert ext.allergies.value == "None reported by patient"
+    assert ext.relevant_history.value == "Unknown / Not Documented"
+    assert ext.relevant_history.source == "unknown"
+
+    # Ensure zero Devanagari characters leaked into any normalized English clinical field
+    for field_val in (
+        ext.main_concern.value,
+        ext.symptoms.value,
+        ext.duration.value,
+        ext.onset.value,
+        ext.severity.value,
+        ext.previous_medication.value,
+        ext.allergies.value,
+        ext.relevant_history.value,
+    ):
+        assert not re.search(r"[\u0900-\u097F]", field_val), f"Devanagari leaked into English field: {field_val}"
