@@ -1,0 +1,85 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: medlingo-backend
+    ports:
+      - "8000:8000"
+    environment:
+      - MEDLINGO_DATA_DIR=/app/data
+      - MEDLINGO_DB_PATH=/app/data/medlingo.db
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - WHISPER_MODEL_SIZE=${WHISPER_MODEL_SIZE:-small}
+      - MEDLINGO_NLLB_MODEL=${MEDLINGO_NLLB_MODEL:-facebook/nllb-200-distilled-600M}
+      - MEDLINGO_ALLOW_MODEL_DOWNLOAD=${MEDLINGO_ALLOW_MODEL_DOWNLOAD:-false}
+      - INDIC_CONFORMER_MODEL_PATH=${INDIC_CONFORMER_MODEL_PATH:-}
+      - INDIC_TRANS2_MODEL_PATH=${INDIC_TRANS2_MODEL_PATH:-}
+    volumes:
+      - medlingo_data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: medlingo-frontend
+    ports:
+      - "3000:80"
+    environment:
+      - API_UPSTREAM=backend:8000
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  # Optional ML profile: adds CPU-only NLLB-200 translation runtime + persistent weight cache
+  # without bloating the default zero-key base images. Local Whisper ASR remains optional.
+  backend-ml:
+    profiles: ["ml"]
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.ml
+      args:
+        INSTALL_WHISPER: ${INSTALL_WHISPER:-false}
+    container_name: medlingo-backend-ml
+    ports:
+      - "8001:8000"
+    environment:
+      - MEDLINGO_DATA_DIR=/app/data
+      - MEDLINGO_DB_PATH=/app/data/medlingo.db
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - WHISPER_MODEL_SIZE=${WHISPER_MODEL_SIZE:-small}
+      - MEDLINGO_NLLB_MODEL=${MEDLINGO_NLLB_MODEL:-facebook/nllb-200-distilled-600M}
+      - MEDLINGO_ALLOW_MODEL_DOWNLOAD=${MEDLINGO_ALLOW_MODEL_DOWNLOAD:-false}
+      - INDIC_CONFORMER_MODEL_PATH=${INDIC_CONFORMER_MODEL_PATH:-}
+      - INDIC_TRANS2_MODEL_PATH=${INDIC_TRANS2_MODEL_PATH:-}
+    volumes:
+      - medlingo_data:/app/data
+      - medlingo_hf_cache:/root/.cache/huggingface
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  frontend-ml:
+    profiles: ["ml"]
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: medlingo-frontend-ml
+    ports:
+      - "3001:80"
+    environment:
+      - API_UPSTREAM=backend-ml:8000
+    depends_on:
+      backend-ml:
+        condition: service_healthy
+
+volumes:
+  medlingo_data:
+  medlingo_hf_cache:

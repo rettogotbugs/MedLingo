@@ -1,0 +1,114 @@
+{
+  "dataset_name": "MedLingo Synthetic Demo Dataset (Zero PHI/PII)",
+  "disclaimer": "Strictly synthetic, fictional patient statements for Wispr Flow dictation, Demo Mode verification, and NLLB-200 evaluation. Never use real patient data.",
+  "intake_scenarios": [
+    {
+      "id": "SYN-DEMO-AS-01",
+      "backend_demo_id": "assamese_fever",
+      "patient_name": "Bikram Kalita (Synthetic Demo)",
+      "age": 42,
+      "gender": "Male",
+      "patient_language_code": "as",
+      "clinician_language_code": "en",
+      "dictated_text": "মোৰ যোৱা তিনিদিন ধৰি জ্বৰ আৰু গা বিষ হৈ আছে। অলপ কাহো আছে কিন্তু উশাহ লোৱাত কষ্ট হোৱা নাই। মই আগতে পেৰাচিটামল দুবাৰ খাইছিলোঁ। মোৰ কিবা এলাৰ্জী আছে নেকি সেইটো মনত নাই।",
+      "expected_clinical_highlights": [
+        "Fever + colloquial Assamese body ache ('গা বিষ')",
+        "Mild cough; denied breathing difficulty",
+        "Paracetamol taken earlier; allergies uncertain (requires confirmation)"
+      ]
+    },
+    {
+      "id": "SYN-DEMO-BN-02",
+      "backend_demo_id": "bengali_stomach",
+      "patient_name": "Ananya Chatterjee (Synthetic Demo)",
+      "age": 36,
+      "gender": "Female",
+      "patient_language_code": "bn",
+      "clinician_language_code": "hi",
+      "dictated_text": "গত পাঁচ দিন ধরে খাওয়ার পরে আমার পেটের উপরের দিকে ব্যথা হচ্ছে এবং সকালে হালকা মাথা ঘোরছে। আমি আগে কোনো ওষুধ খাইনি। আমার কোনো ওষুধের অ্যালার্জি জানা নেই।",
+      "expected_clinical_highlights": [
+        "Upper stomach pain after eating (5 days) + mild morning dizziness",
+        "Explicitly denied prior medications and known drug allergies"
+      ]
+    },
+    {
+      "id": "SYN-DEMO-HI-03",
+      "backend_demo_id": "hindi_headache",
+      "patient_name": "Ramesh Verma (Synthetic Demo)",
+      "age": 51,
+      "gender": "Male",
+      "patient_language_code": "hi",
+      "clinician_language_code": "en",
+      "dictated_text": "पिछले चार दिनों से मुझे सुबह उठने पर तेज सिरदर्द और कमजोरी महसूस हो रही है। मैंने कोई दवा नहीं ली है और मुझे किसी दवा से एलर्जी नहीं है।",
+      "expected_clinical_highlights": [
+        "Severe morning headache and weakness (4 days)",
+        "Explicitly denied prior medications and allergies"
+      ]
+    },
+    {
+      "id": "SYN-DEMO-HINGLISH-04",
+      "backend_demo_id": "hinglish_fever",
+      "patient_name": "Asha Bora (Synthetic Demo)",
+      "age": 38,
+      "gender": "Female",
+      "patient_language_code": "hinglish",
+      "clinician_language_code": "en",
+      "dictated_text": "Mujhe three days se fever aur body pain ho raha hai. Kal se cough bhi hai. Maine paracetamol li hai aur koi allergy nahi hai.",
+      "expected_clinical_highlights": [
+        "Code-switched Hinglish fever, body pain (3 days), cough (since yesterday)",
+        "Paracetamol reported; allergies denied"
+      ]
+    },
+    {
+      "id": "SYN-DEMO-EN-05",
+      "backend_demo_id": "english_cough",
+      "patient_name": "Kabir Sen (Synthetic Demo)",
+      "age": 45,
+      "gender": "Male",
+      "patient_language_code": "en",
+      "clinician_language_code": "en",
+      "dictated_text": "I have had a dry cough for six days, mostly at night. Severity feels moderate. I took warm salt water gargles only. No known drug allergies.",
+      "expected_clinical_highlights": [
+        "Dry cough (6 days, nocturnal, moderate severity)",
+        "Non-pharmacologic relief only; no known allergies"
+      ]
+    },
+    {
+      "id": "SYN-WISPR-TEMP-06",
+      "backend_demo_id": null,
+      "patient_name": "Priya Das (Synthetic Wispr Case)",
+      "age": 29,
+      "gender": "Female",
+      "patient_language_code": "bn",
+      "clinician_language_code": "en",
+      "dictated_text": "আমার ১০১.৫°F জ্বর আছে কিন্তু কাশি নেই। আমি ২৬ নভেম্বর Amoxicillin 500 mg খাইনি।",
+      "expected_clinical_highlights": [
+        "Preserves 101.5°F without Celsius flip or dropping temperature",
+        "Preserves negated Amoxicillin 500 mg and date 26 November"
+      ]
+    },
+    {
+      "id": "SYN-WISPR-AMBIG-07",
+      "backend_demo_id": null,
+      "patient_name": "Rohan Sharma (Synthetic Wispr Case)",
+      "age": 33,
+      "gender": "Male",
+      "patient_language_code": "hinglish",
+      "clinician_language_code": "en",
+      "dictated_text": "Mera naam Rohan hai. Mujhe thoda sa bukhar hai, sar bhi lag rahi hai do dino se. Shayad paracetamol 500 mg li thi, pakka yaad nahi hai.",
+      "expected_clinical_highlights": [
+        "Flags ambiguous 'sar bhi lag rahi hai' without inventing headache",
+        "Preserves uncertainty around paracetamol 500 mg"
+      ]
+    }
+  ],
+  "after_visit_care_templates": [
+    {
+      "id": "SYN-CARE-FEVER-01",
+      "clinician_instructions_raw": "Drink clean water, rest well, and return if fever rises above 101°F.",
+      "medications_verbatim": "Tab. Paracetamol 500 mg (clinician-entered verbatim)",
+      "follow_up_date": "2026-12-01",
+      "clinic_contact": "Guwahati CHC Desk: +91-361-000-0100 (Synthetic)"
+    }
+  ]
+}

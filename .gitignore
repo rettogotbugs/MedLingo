@@ -1,0 +1,50 @@
+# Secrets & environment
+.env
+.env.*
+!.env.example
+
+# OS & editor junk
+.DS_Store
+**/.DS_Store
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Archives & temporary exports
+*.zip
+*.tar.gz
+
+# Databases & temporary audio storage
+backend/data/
+*.db
+*.sqlite
+*.sqlite3
+
+# Python environments & caches
+.venv/
+backend/.venv/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+**/.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node / Bun / Vite artifacts
+node_modules/
+frontend/node_modules/
+dist/
+frontend/dist/
+.vite/
+**/.vite/
+
+# Local ML model weights & HuggingFace caches
+*.bin
+*.safetensors
+*.pt
+*.pth
+*.onnx
+*.gguf
+models/
+.cache/

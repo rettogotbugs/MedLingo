@@ -1,0 +1,5 @@
+# Optional local NLLB-200 neural translation runtime (zero API keys, CPU-only)
+# Install CPU-only PyTorch first via https://download.pytorch.org/whl/cpu in Docker.
+transformers>=4.45.0
+sentencepiece>=0.2.0
+huggingface_hub>=0.25.0

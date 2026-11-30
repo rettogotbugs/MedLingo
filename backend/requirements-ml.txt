@@ -1,0 +1,6 @@
+# Optional ML weights runtime for live offline Apple Silicon / CPU inference
+# Install with: pip install -r requirements-ml.txt && python scripts/install_models.py
+faster-whisper>=1.1.0
+transformers>=4.45.0
+torch>=2.4.0
+sentencepiece>=0.2.0
